@@ -349,7 +349,7 @@ void MInterfaceGeomega::ViewGeometry()
     }
   }
   
-  m_Geometry->DrawGeometry(nullptr, true, "ogle");
+  m_Geometry->DrawGeometry(nullptr, true, "");
 }
 
 

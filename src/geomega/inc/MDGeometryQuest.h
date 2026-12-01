@@ -56,7 +56,7 @@ class MDGeometryQuest : public MDGeometry
   MDGeometryQuest();
   virtual ~MDGeometryQuest();
 
-  virtual bool DrawGeometry(TCanvas* Canvas = nullptr, bool RestoreView = false, MString Mode = "ogle");
+  virtual bool DrawGeometry(TCanvas* Canvas = nullptr, bool RestoreView = false, MString Mode = "");
 
   bool IsSensitive(MVector Pos);
   
