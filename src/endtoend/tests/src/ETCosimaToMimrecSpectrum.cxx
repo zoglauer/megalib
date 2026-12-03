@@ -79,7 +79,7 @@ bool ETCosimaToMimrecSpectrum::RunTest()
     if (Runs.size() < Lines.size()) {
       Window = { MString("EventSelections.FirstEnergyWindow.Min=") + 0.98*Lines[Runs.size()], MString("EventSelections.FirstEnergyWindow.Max=") + 1.02*Lines[Runs.size()] };
     }
-    Runs.push_back(async(launch::async, [this, Scenario, Common, Window]() {
+    Runs.push_back(async(launch::deferred, [this, Scenario, Common, Window]() {
       if (SimulateAndReconstruct(Scenario, Common + "/revan.cfg") == false) {
         return false;
       }

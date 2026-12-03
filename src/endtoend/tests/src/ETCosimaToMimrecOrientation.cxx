@@ -108,7 +108,7 @@ bool ETCosimaToMimrecOrientation::RunTest()
 
   vector<future<bool>> Runs;
   for (const ETSimScenario& Scenario: Scenarios) {
-    Runs.push_back(async(launch::async, [this, Scenario, Common]() { return SimulateAndReconstruct(Scenario, Common + "/revan.cfg"); }));
+    Runs.push_back(async(launch::deferred, [this, Scenario, Common]() { return SimulateAndReconstruct(Scenario, Common + "/revan.cfg"); }));
   }
 
   // The summary: the ARM relative to the true direction of the events for every pointing

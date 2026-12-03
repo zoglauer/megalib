@@ -75,7 +75,7 @@ bool ETCosimaToMimrecImaging::RunTest()
     Position.push_back(MString("TestPositions.CoordinateSystemSpherical.Phi=") + Directions[s].second);
     vector<MString> Iterations = Window;
     Iterations.push_back("ImageReconstructionAlgorithms.ListMode.NIterations=1");
-    Runs.push_back(async(launch::async, [this, Scenario, Common, Window, Position, Iterations]() {
+    Runs.push_back(async(launch::deferred, [this, Scenario, Common, Window, Position, Iterations]() {
       if (SimulateAndReconstruct(Scenario, Common + "/revan.cfg") == false) {
         return false;
       }

@@ -96,7 +96,7 @@ bool ETCosimaToMimrecLightCurve::RunTest()
     if (Scenario.m_Name == "LightCurve") {
       LightCurveScenario = true;
     }
-    Runs.push_back(async(launch::async, [this, Scenario, Common, Window, LightCurveScenario]() {
+    Runs.push_back(async(launch::deferred, [this, Scenario, Common, Window, LightCurveScenario]() {
       if (SimulateAndReconstruct(Scenario, Common + "/revan.cfg") == false) {
         return false;
       }

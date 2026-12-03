@@ -76,7 +76,7 @@ bool ETCosimaToMimrecAngularResolution::RunTest()
 
   vector<future<bool>> Runs;
   for (const ETSimScenario& Scenario: Scenarios) {
-    Runs.push_back(async(launch::async, [this, Scenario, Common]() {
+    Runs.push_back(async(launch::deferred, [this, Scenario, Common]() {
       return SimulateAndReconstruct(Scenario, Common + "/revan.cfg");
     }));
   }

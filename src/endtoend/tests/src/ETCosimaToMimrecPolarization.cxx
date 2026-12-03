@@ -80,7 +80,7 @@ bool ETCosimaToMimrecPolarization::RunTest()
 
   vector<future<bool>> Runs;
   for (const ETSimScenario& Scenario: Scenarios) {
-    Runs.push_back(async(launch::async, [this, Scenario, Common]() { return SimulateAndReconstruct(Scenario, Common + "/revan.cfg"); }));
+    Runs.push_back(async(launch::deferred, [this, Scenario, Common]() { return SimulateAndReconstruct(Scenario, Common + "/revan.cfg"); }));
   }
   vector<ETTraFileCoreData> Tras;
   bool AllRead = true;
@@ -105,7 +105,7 @@ bool ETCosimaToMimrecPolarization::RunTest()
   struct MimrecResult { bool m_Valid = false; double m_Modulation = 0, m_ModulationError = 0, m_Angle = 0, m_AngleError = 0; };
   vector<MimrecResult> Mimrecs(4);
   {
-    // Run the analyses in parallel:
+    // Run the analyses one after the other (deferred):
     vector<future<bool>> Analyses;
     const MString BackgroundFile = Scenarios[Background].m_Directory + "/" + Scenarios[Background].m_Name + ".inc1.id1.tra.gz";
     for (unsigned int s = 0; s < 4; ++s) {
@@ -113,7 +113,7 @@ bool ETCosimaToMimrecPolarization::RunTest()
       vector<MString> Changes = Window;
       Changes.push_back(MString("Polarization.BackgroundFile=") + BackgroundFile);
       Changes.push_back("HistogramBins.Polarization=30"); // Fewer bins - mimrec stops at an empty bin
-      Analyses.push_back(async(launch::async, [this, Scenario, Common, Changes]() { return Mimrec(Scenario, Common + "/mimrec.cfg", "-p", "pol.root", Changes); }));
+      Analyses.push_back(async(launch::deferred, [this, Scenario, Common, Changes]() { return Mimrec(Scenario, Common + "/mimrec.cfg", "-p", "pol.root", Changes); }));
     }
     for (unsigned int s = 0; s < 4; ++s) {
       Passed = EvaluateTrue("Mimrec", Scenarios[s].m_Name + ", polarization analysis", "Mimrec runs the polarization analysis", Analyses[s].get()) && Passed;

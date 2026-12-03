@@ -64,10 +64,10 @@ bool ETCosimaToMimrecCounts::RunTest()
   // Select an energy window around the line
   const vector<MString> Window = { "EventSelections.FirstEnergyWindow.Min=637", "EventSelections.FirstEnergyWindow.Max=687" };
 
-  // The external programs run in parallel:
+  // The external programs run one after the other (deferred): the test driver already runs one test per core
   vector<future<bool>> Runs;
   for (const ETSimScenario& Scenario: Scenarios) {
-    Runs.push_back(async(launch::async, [this, Scenario, Common, Window]() {
+    Runs.push_back(async(launch::deferred, [this, Scenario, Common, Window]() {
       if (SimulateAndReconstruct(Scenario, Common + "/revan.cfg") == false) {
         return false;
       }

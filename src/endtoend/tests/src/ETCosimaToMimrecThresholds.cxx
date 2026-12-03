@@ -80,7 +80,7 @@ bool ETCosimaToMimrecThresholds::RunTest()
   vector<future<bool>> Runs;
   for (unsigned int s = 0; s < Scenarios.size(); ++s) {
     const ETSimScenario Scenario = Scenarios[s];
-    Runs.push_back(async(launch::async, [this, Scenario, Common]() {
+    Runs.push_back(async(launch::deferred, [this, Scenario, Common]() {
       return SimulateAndReconstruct(Scenario, Common + "/revan.cfg");
     }));
   }
