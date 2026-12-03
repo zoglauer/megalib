@@ -136,6 +136,8 @@ class MEndToEndCampaign
   MEndToEndReferenceList MakeReferences(const MString& Test, const MString& Reason, const MEndToEndCampaignAnalysis& Analysis) const;
   //! Read how a run ended, write its record, and tell about it: the number of finished runs includes this one, return false if the record cannot be written
   bool FinishJob(const ETCampaignJob& Job, int ProcessStatus, double Seconds, bool TimedOut, unsigned int Finished, unsigned int Total) const;
+  //! Remove the working files MEGAlib_<random>_<test> of the test from the directory of a run which has ended
+  void RemoveWorkingFiles(const ETCampaignJob& Job) const;
   //! Write the file which says how a run ended, return false if it cannot be written
   bool WriteRunDone(const ETCampaignJob& Job, unsigned int FailedChecks, int ExitCode, bool TimedOut, double Seconds) const;
 

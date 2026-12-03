@@ -69,6 +69,7 @@ private:
     bool Prepare(ETSimScenario& Scenario) { return PrepareScenario(Scenario); }
     bool PrepareSim(ETSimScenario& Scenario) { return PrepareSimulation(Scenario); }
     bool Sim(const ETSimScenario& Scenario) { return Simulate(Scenario); }
+    bool Write(const ETSimScenario& Scenario) { return WriteSource(Scenario); }
     bool Verify() { return VerifyEnvironment(); }
     unique_ptr<TH1D> First1D(const MString& FileName) { return FirstHistogram<TH1D>(FileName); }
     bool Peak(const TH2* Image, double Range, double& CentroidX, double& CentroidY) { return ImagePeak(Image, Range, CentroidX, CentroidY); }
@@ -94,6 +95,7 @@ private:
     map<MString, MString> Fingerprint() { return GetFingerprint(); }
     vector<MString> Differences() { return CheckReferences(); }
     MString ScenarioHash(const ETSimScenario& Scenario) { return GetScenarioHash(Scenario); }
+    void RegisterGeometry(const ETSimScenario& Scenario, const MString& Geometry, unsigned long Particles) { RegisterScenarioGeometry(Scenario, Geometry, Particles); }
     bool Prepare(const ETSimScenario& Scenario) { ETSimScenario Copy = Scenario; return PrepareScenario(Copy); }
     const vector<MString>& Titles() { return GetReport().GetTitleLines(); }
     void NoReportDirectory() { GetReport().SetDirectory(""); }
@@ -292,6 +294,23 @@ bool UTEndToEndTest::TestSeeds()
   Passed = EvaluateTrue("PrepareSimulation()", "random", "The scenario can be prepared", Tester.PrepareSim(Random)) && Passed;
   // The seed is random - only its range (1 to 2e9) can be checked
   Passed = EvaluateTrue("PrepareSimulation()", "random seed", "Without a seed a random seed in the valid range is chosen", Random.m_Seed >= 1 && Random.m_Seed <= 2000000000u) && Passed;
+
+  // Global lines (e.g. the start area) are written outside of run and source, before the run
+  ETSimScenario Global;
+  Global.m_Name = "Global";
+  Global.m_GlobalLines.push_back("StartArea Tube 0.0 0.0 1.0 0.0 0.0 0.0 5.0 10.0");
+  Global.SetFarFieldPointSource(0, 0, "Mono 662", 1.0);
+  Passed = EvaluateTrue("PrepareSimulation()", "global lines", "The scenario can be prepared", Tester.PrepareSim(Global)) && Passed;
+  Passed = EvaluateTrue("WriteSource()", "global lines", "The source file can be written", Tester.Write(Global)) && Passed;
+  const vector<MString> GlobalSource = Tester.Lines(Global.m_Directory + "/Global.source");
+  int StartAreaLine = -1;
+  int RunLine = -1;
+  for (unsigned int l = 0; l < GlobalSource.size(); ++l) {
+    if (GlobalSource[l] == "StartArea Tube 0.0 0.0 1.0 0.0 0.0 0.0 5.0 10.0") StartAreaLine = l;
+    if (GlobalSource[l] == "Run R") RunLine = l;
+  }
+  Passed = EvaluateTrue("WriteSource()", "global line", "The global line is in the source file", StartAreaLine >= 0) && Passed;
+  Passed = EvaluateTrue("WriteSource()", "global line position", "The global line comes before the run", StartAreaLine >= 0 && RunLine > StartAreaLine) && Passed;
 
   // A scenario which does not simulate has no seed
   ETSimScenario Data;
@@ -810,6 +829,41 @@ bool UTEndToEndTest::TestRootHelpers()
     Other = Scenario;
     Other.m_Files.push_back(make_pair(MString("a.dat"), MString("content")));
     Passed = EvaluateTrue("GetScenarioHash()", "files", "An additional file changes the hash", Tester.ScenarioHash(Other) != Hash) && Passed;
+    Other = Scenario;
+    Other.m_GlobalLines.push_back("StartArea Tube 0.0 0.0 0.0 0.0 0.0 0.0 10.0 20.0");
+    const MString GlobalHash = Tester.ScenarioHash(Other);
+    Passed = EvaluateTrue("GetScenarioHash()", "global line", "A global line (e.g. the start area) changes the hash", GlobalHash != Hash) && Passed;
+    Other.m_GlobalLines[0] = "StartArea Tube 0.0 0.0 0.0 0.0 0.0 0.0 10.0 30.0";
+    Passed = EvaluateTrue("GetScenarioHash()", "other global line", "A different global line changes the hash", Tester.ScenarioHash(Other) != GlobalHash) && Passed;
+
+    // A scenario simulated with its own geometry and number of particles: both are part of the fingerprint, not the geometry of the test
+    {
+      const MString Max = "$(MEGALIB)/resource/examples/geomega/special/Max.geo.setup";
+      const MString Mini = "$(MEGALIB)/resource/examples/geomega/special/Mini.geo.setup";
+      Probe Unregistered;
+      Unregistered.Prepare(Scenario);
+      const map<MString, MString> Plain = Unregistered.Fingerprint();
+
+      Probe WithMax;
+      WithMax.Prepare(Scenario);
+      WithMax.RegisterGeometry(Scenario, Max, 1000);
+      const map<MString, MString> MaxPrint = WithMax.Fingerprint();
+      Probe WithMini;
+      WithMini.Prepare(Scenario);
+      WithMini.RegisterGeometry(Scenario, Mini, 1000);
+      const map<MString, MString> MiniPrint = WithMini.Fingerprint();
+      Probe WithMoreParticles;
+      WithMoreParticles.Prepare(Scenario);
+      WithMoreParticles.RegisterGeometry(Scenario, Max, 2000);
+      const map<MString, MString> MorePrint = WithMoreParticles.Fingerprint();
+
+      Passed = EvaluateTrue("RegisterScenarioGeometry()", "geometry", "A registered geometry is a known hash in the fingerprint", MaxPrint.at("geometry") != "unknown" && MaxPrint.at("geometry").IsEmpty() == false) && Passed;
+      Passed = EvaluateTrue("RegisterScenarioGeometry()", "other geometry", "Two different registered geometries give different geometry entries", MaxPrint.at("geometry") != MiniPrint.at("geometry")) && Passed;
+      Passed = EvaluateTrue("RegisterScenarioGeometry()", "scenario", "Registering a geometry changes the scenario entry", MaxPrint.at("scenarios") != Plain.at("scenarios")) && Passed;
+      Passed = Evaluate("RegisterScenarioGeometry()", "same particles", "The same geometry and particles give the same scenario entry", WithMax.Fingerprint().at("scenarios"), MaxPrint.at("scenarios")) && Passed;
+      Passed = EvaluateTrue("RegisterScenarioGeometry()", "particles", "Another number of particles changes the scenario entry", MorePrint.at("scenarios") != MaxPrint.at("scenarios")) && Passed;
+      Passed = Evaluate("RegisterScenarioGeometry()", "particles, geometry", "The number of particles does not change the geometry entry", MorePrint.at("geometry"), MaxPrint.at("geometry")) && Passed;
+    }
 
     // The fingerprint of this environment: the scenarios which were prepared are part of it
     const map<MString, MString> Before = Tester.Fingerprint();

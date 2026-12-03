@@ -104,6 +104,8 @@ bool UTEndToEndCampaign::CreateTests(const MString& Directory, const MString& Co
     "printf '# test: ETFake\\n# geant4: 10.2.3\\n# root: 6.40.04\\n# geometry: 00000000000000aa\\n# scenarios: 00000000000000bb\\n' > ETFake.fingerprint.tsv\n"
     "echo \"$HOME\" > home.txt\n"
     "echo \"$MEGALIB_END_TO_END_SEED\" > seed.txt\n"
+    "mkdir -p MEGAlib_a1b2c3d4e5_ETFake/scenario && echo data > MEGAlib_a1b2c3d4e5_ETFake/scenario/file.sim\n"
+    "mkdir -p other && echo data > other/file.txt\n"
     "echo \"Passed tests: 3\"; echo \"Failed tests: 0\"";
   OK = WriteScript(Directory, "ETFake", Fake) && OK;
   OK = WriteScript(Directory, "ETFailing", "echo x >> \"" + CounterFile + "\"; echo \"Passed tests: 1\"; echo \"Failed tests: 2\"; exit 1") && OK;
@@ -233,6 +235,11 @@ bool UTEndToEndCampaign::TestRuns()
   Passed = Evaluate("MEndToEndCampaign::RunJobs()", "marker failed", "The marker has no failed check", Marker.Get("failed_checks"), MString("0")) && Passed;
   Passed = Evaluate("MEndToEndCampaign::RunJobs()", "marker exit", "The marker has the exit code", Marker.Get("exit_code"), MString("0")) && Passed;
   Passed = Evaluate("MEndToEndCampaign::RunJobs()", "marker timeout", "The run did not time out", Marker.Get("timed_out"), MString("0")) && Passed;
+
+  // The working files of the test (kept by a test with failed checks) are removed when the run ended, its results stay
+  Passed = EvaluateFalse("MEndToEndCampaign::RunJobs()", "working files", "The working files of the test are removed", MFile::IsDirectory(Directory + "/MEGAlib_a1b2c3d4e5_ETFake")) && Passed;
+  Passed = EvaluateTrue("MEndToEndCampaign::RunJobs()", "key results", "The key results stay", MFile::Exists(Directory + "/ETFake.keyresults.tsv")) && Passed;
+  Passed = EvaluateTrue("MEndToEndCampaign::RunJobs()", "other files", "Other files of the run stay", MFile::Exists(Directory + "/other/file.txt")) && Passed;
 
   // A campaign which is started again starts over: all runs are jobs, and the old results are removed
   Passed = EvaluateSize("MEndToEndCampaign::GetJobs()", "again", "After the runs all four runs are jobs again", Campaign.GetJobs(Tests).size(), 4) && Passed;

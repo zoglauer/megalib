@@ -230,6 +230,10 @@ bool MEndToEndCampaign::FinishJob(const ETCampaignJob& Job, int ProcessStatus, d
     merr<<"Unable to write the record of run "<<Job.m_Run<<" of "<<Job.m_Test<<show;
   }
 
+  // The working files of the test are kept when it has failed checks or was stopped, and they can be large
+  // The campaign only needs the log, the key results, and the record of the run: remove them now
+  RemoveWorkingFiles(Job);
+
   mout<<"["<<Finished<<"/"<<Total<<"] "<<Job.m_Test<<" run "<<Job.m_Run<<": "<<FailedChecks<<" failed checks";
   if (KnownFailures > 0) {
     mout<<" ("<<KnownFailures<<" known failures)";
@@ -240,6 +244,40 @@ bool MEndToEndCampaign::FinishJob(const ETCampaignJob& Job, int ProcessStatus, d
   }
   mout<<endl;
   return Written;
+}
+
+
+////////////////////////////////////////////////////////////////////////////////
+
+
+//! Remove the working files MEGAlib_<random>_<test> of the test from the directory of a run which has ended
+void MEndToEndCampaign::RemoveWorkingFiles(const ETCampaignJob& Job) const
+{
+  // Only in the directory of a run, never outside of the campaign
+  if (IsRunDirectory(Job) == false) {
+    return;
+  }
+
+  const string Prefix = "MEGAlib_";
+  const string Suffix = string("_") + Job.m_Test.Data();
+  error_code Error;
+  vector<filesystem::path> WorkingFiles;
+  for (const filesystem::directory_entry& Entry : filesystem::directory_iterator(Job.m_Directory.Data(), Error)) {
+    const string Name = Entry.path().filename().string();
+    if (Entry.is_symlink(Error) == true || Entry.is_directory(Error) == false) {
+      continue;
+    }
+    if (Name.size() > Prefix.size() + Suffix.size() && Name.compare(0, Prefix.size(), Prefix) == 0 &&
+        Name.compare(Name.size() - Suffix.size(), Suffix.size(), Suffix) == 0) {
+      WorkingFiles.push_back(Entry.path());
+    }
+  }
+  for (const filesystem::path& Path : WorkingFiles) {
+    filesystem::remove_all(Path, Error);
+    if (Error.value() != 0) {
+      merr<<"Unable to remove the working files of run "<<Job.m_Run<<" of "<<Job.m_Test<<": "<<Path.string()<<show;
+    }
+  }
 }
 
 

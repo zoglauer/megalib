@@ -154,6 +154,8 @@ public:
   vector<MString> m_SourceLines;
   //! Additional lines for the run (without the run name prefix), e.g. Orientation
   vector<MString> m_RunLines;
+  //! Additional global lines of the source file (outside of run and source), e.g. StartArea
+  vector<MString> m_GlobalLines;
   //! The simulated time in seconds
   double m_Time = 100.0;
   //! If larger than zero: the number of triggers at which the run stops instead of the time
@@ -237,6 +239,9 @@ class MEndToEndTest : public MUnitTest
   bool PrepareSimulations(vector<ETSimScenario>& Scenarios);
   //! Return the hash of the definition of a scenario: the name, the source and run lines, the time or the triggers, and the files (not the seed and the directory)
   MString GetScenarioHash(const ETSimScenario& Scenario) const;
+  //! Register the geometry and the number of particles with which a scenario is simulated in the fingerprint, instead of the geometry of the test
+  //! Call it in the main thread: it changes the hashes of the scenarios
+  void RegisterScenarioGeometry(const ETSimScenario& Scenario, const MString& Geometry, unsigned long Particles);
 
 
   // The chain of programs:
@@ -375,6 +380,8 @@ class MEndToEndTest : public MUnitTest
   bool m_ReferencesChecked = false;
   //! The hashes of the scenarios which were prepared: name and hash
   map<MString, MString> m_ScenarioHashes;
+  //! The hashes of the geometries of the scenarios which are simulated with their own geometry: name and hash (empty: all use the geometry of the test)
+  map<MString, MString> m_ScenarioGeometryHashes;
   //! The hash of the geometry for the fingerprint, read once per geometry (empty: not read yet)
   mutable MString m_GeometryHash;
   //! The key results

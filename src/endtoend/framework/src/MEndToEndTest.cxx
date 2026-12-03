@@ -223,11 +223,29 @@ MString MEndToEndTest::GetScenarioHash(const ETSimScenario& Scenario) const
   for (const MString& Line: Scenario.m_RunLines) {
     Definition += "R " + Line + "\n";
   }
+  // The global lines (e.g. StartArea) change the simulation as well
+  // A scenario without them keeps the hash it had before they existed
+  for (const MString& Line: Scenario.m_GlobalLines) {
+    Definition += "G " + Line + "\n";
+  }
   Definition += MString("T ") + Scenario.m_Time + " " + Scenario.m_Triggers + "\n";
   for (const pair<MString, MString>& File: Scenario.m_Files) {
     Definition += "F " + File.first + "\n" + File.second + "\n";
   }
   return MEndToEndFingerprint::GetHash(Definition);
+}
+
+
+////////////////////////////////////////////////////////////////////////////////
+
+
+//! Register the geometry and the number of particles with which a scenario is simulated in the fingerprint, instead of the geometry of the test
+//! Call it in the main thread: it changes the hashes of the scenarios
+void MEndToEndTest::RegisterScenarioGeometry(const ETSimScenario& Scenario, const MString& Geometry, unsigned long Particles)
+{
+  const MString GeometryHash = MEndToEndFingerprint::GetFilesHash(Geometry);
+  m_ScenarioGeometryHashes[Scenario.m_Name] = GeometryHash;
+  m_ScenarioHashes[Scenario.m_Name] = MEndToEndFingerprint::GetHash(GetScenarioHash(Scenario) + "\nN " + Particles + "\nG " + GeometryHash + "\n");
 }
 
 
@@ -253,6 +271,9 @@ bool MEndToEndTest::WriteSource(const ETSimScenario& Scenario) const
   Out<<"Geometry "<<GetGeometry()<<endl;
   Out<<"PhysicsListEM LivermorePol"<<endl;
   Out<<"StoreSimulationInfo all"<<endl;
+  for (const MString& Line: Scenario.m_GlobalLines) {
+    Out<<Line<<endl;
+  }
   Out<<"Run R"<<endl;
   Out<<"R.FileName "<<Scenario.m_Name<<endl;
   if (Scenario.m_Triggers > 0) {
@@ -581,16 +602,25 @@ map<MString, MString> MEndToEndTest::GetFingerprint() const
   Fingerprint["geant4"] = MEndToEndReport::ReadConfiguration("GEANT4");
   Fingerprint["root"] = gROOT->GetVersion();
 
-  // The geometry is the hash of its file and of the files which it includes: from the geometry of the reader if it is loaded, else read once
-  if (m_GeometryHash.IsEmpty() == true) {
-    m_GeometryHash = "unknown";
-    if (m_ReaderGeometry != nullptr && m_ReaderGeometry->GetHash() != 0) {
-      m_GeometryHash = MString(m_ReaderGeometry->GetHash());
-    } else if (MFile::Exists(GetGeometry()) == true) {
-      m_GeometryHash = MEndToEndFingerprint::GetFilesHash(GetGeometry());
+  // Scenarios with their own geometries: the hash of their geometries, sorted by the name of the scenario
+  if (m_ScenarioGeometryHashes.empty() == false) {
+    MString Geometries;
+    for (const pair<const MString, MString>& Entry: m_ScenarioGeometryHashes) {
+      Geometries += Entry.first + " " + Entry.second + "\n";
     }
+    Fingerprint["geometry"] = MEndToEndFingerprint::GetHash(Geometries);
+  } else {
+    // The geometry is the hash of its file and of the files which it includes: from the geometry of the reader if it is loaded, else read once
+    if (m_GeometryHash.IsEmpty() == true) {
+      m_GeometryHash = "unknown";
+      if (m_ReaderGeometry != nullptr && m_ReaderGeometry->GetHash() != 0) {
+        m_GeometryHash = MString(m_ReaderGeometry->GetHash());
+      } else if (MFile::Exists(GetGeometry()) == true) {
+        m_GeometryHash = MEndToEndFingerprint::GetFilesHash(GetGeometry());
+      }
+    }
+    Fingerprint["geometry"] = m_GeometryHash;
   }
-  Fingerprint["geometry"] = m_GeometryHash;
 
   // The scenarios are the hash of the hashes of the prepared scenarios, sorted by name
   MString Scenarios;
