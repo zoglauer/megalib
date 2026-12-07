@@ -109,6 +109,8 @@ private:
   bool TestHitWithoutDetector();
   //! Test channels which are blocked from triggering
   bool TestBlockedChannels();
+  //! Test a calorimeter whose crystals are copies within the detector volume
+  bool TestCalorimeterCopies();
 
   //! A position in the first wafer, strip (4, 4) (cm)
   MVector m_WaferA;
@@ -172,6 +174,7 @@ bool UTDDetectorEffectsEngine::Run()
   Passed = TestDetectorNoise() && Passed;
   Passed = TestHitWithoutDetector() && Passed;
   Passed = TestBlockedChannels() && Passed;
+  Passed = TestCalorimeterCopies() && Passed;
 
   Summarize();
   return Passed;
@@ -1101,6 +1104,72 @@ bool UTDDetectorEffectsEngine::TestBlockedChannels()
   Passed = EvaluateTrue("GetGridPointAt()", "20 keV in a strip crossing which is not blocked", "The hit above the noise threshold is read out", HasGridPoint(A, 7, 4)) && Passed;
   // Defect GEO-D-077: IsAboveNoiseThreshold() treats a channel which is blocked from triggering as below the noise threshold
   Passed = ExpectedToFail(EvaluateTrue("GetGridPointAt()", "100 keV in the blocked strip crossing", "The hit in the blocked channel is read out", HasGridPoint(A, 4, 4))) && Passed;
+
+  return Passed;
+}
+
+
+////////////////////////////////////////////////////////////////////////////////
+
+
+//! Test a calorimeter whose crystals are copies within the detector volume
+bool UTDDetectorEffectsEngine::TestCalorimeterCopies()
+{
+  bool Passed = true;
+
+  // A block of 2 x 2 crystals of 1 x 1 x 2 cm at z = 40 cm
+  MString Lines;
+  Lines += "Volume CalBlock\n";
+  Lines += "CalBlock.Material Vacuum\n";
+  Lines += "CalBlock.Shape BRIK 1.0 1.0 1.0\n";
+  Lines += "CalBlock.Position 0.0 0.0 40.0\n";
+  Lines += "CalBlock.Mother World\n";
+  Lines += "Volume Crystal\n";
+  Lines += "Crystal.Material Germanium\n";
+  Lines += "Crystal.Shape BRIK 0.5 0.5 1.0\n";
+  Lines += "Crystal.Copy Crystal_00\n";
+  Lines += "Crystal_00.Position -0.5 -0.5 0.0\n";
+  Lines += "Crystal_00.Mother CalBlock\n";
+  Lines += "Crystal.Copy Crystal_10\n";
+  Lines += "Crystal_10.Position 0.5 -0.5 0.0\n";
+  Lines += "Crystal_10.Mother CalBlock\n";
+  Lines += "Crystal.Copy Crystal_01\n";
+  Lines += "Crystal_01.Position -0.5 0.5 0.0\n";
+  Lines += "Crystal_01.Mother CalBlock\n";
+  Lines += "Crystal.Copy Crystal_11\n";
+  Lines += "Crystal_11.Position 0.5 0.5 0.0\n";
+  Lines += "Crystal_11.Mother CalBlock\n";
+  Lines += "Calorimeter Cal\n";
+  Lines += "Cal.DetectorVolume CalBlock\n";
+  Lines += "Cal.SensitiveVolume Crystal\n";
+  Lines += "Cal.StructuralPitch 0.0 0.0 0.0\n";
+  Lines += "Cal.StructuralOffset 0.0 0.0 0.0\n";
+  Lines += "Cal.TriggerThreshold 10\n";
+  Lines += "Cal.EnergyResolution Ideal\n";
+  Lines += "Cal.FailureRate 0.0\n";
+  Lines += "Trigger T\nT.Veto false\nT.TriggerByChannel true\nT.Detector Cal 1\n";
+
+  MDGeometry Geometry;
+  if (Setup(Geometry, Lines, "calorimeter with copied crystals") == false) {
+    return false;
+  }
+  MDDetectorEffectsEngine* Engine = Geometry.GetDetectorEffectsEngine();
+
+  // A hit in the crystal at (+0.5, -0.5) cm of the block
+  Engine->Reset();
+  AddHit(Geometry, MVector(0.6, -0.4, 40.3), 100.0);
+  Passed = EvaluateTrue("Run()", "hit in crystal (1, 0) of a calorimeter", "The hit triggers", RunEngine(Geometry)) && Passed;
+  if (EvaluateSize("GetGridPointCollections()", "hit in crystal (1, 0) of a calorimeter", "There is one collection", Engine->GetGridPointCollections().size(), 1) == false) {
+    return false;
+  }
+  const MDGridPointCollection& Collection = Engine->GetGridPointCollections()[0];
+  if (EvaluateSize("GetNGridPoints()", "hit in crystal (1, 0) of a calorimeter", "The collection has one grid point", Collection.GetNGridPoints(), 1) == false) {
+    return false;
+  }
+  MDGridPoint Point = Collection.GetGridPointAt(0);
+  Passed = Evaluate("GetXGrid()", "hit in crystal (1, 0) of a calorimeter", "The x grid index is the one of the crystal", Point.GetXGrid(), 1U) && Passed;
+  Passed = Evaluate("GetYGrid()", "hit in crystal (1, 0) of a calorimeter", "The y grid index is the one of the crystal", Point.GetYGrid(), 0U) && Passed;
+  Passed = EvaluateVectorNear("GetWorldPositionGridPointAt()", "hit in crystal (1, 0) of a calorimeter", "The world position is the center of the crystal", Collection.GetWorldPositionGridPointAt(0), MVector(0.5, -0.5, 40.0), 1e-12) && Passed;
 
   return Passed;
 }

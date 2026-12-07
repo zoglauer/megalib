@@ -137,6 +137,8 @@ bool MDDetectorEffectsEngine::Run()
         if (S.GetVolumeAt(i)->IsRotated() == true) {
           Position = S.GetVolumeAt(i)->GetRotationMatrix() * Position;
         }
+        // The detectors expect the position in the detector volume
+        if (S.GetVolumeAt(i) == S.GetDetectorVolume()) break;
       }
 
       double Energy = P.GetEnergy();
@@ -181,6 +183,8 @@ bool MDDetectorEffectsEngine::Run()
       if (S.GetVolumeAt(i)->IsRotated() == true) {
         Pos = S.GetVolumeAt(i)->GetRotationMatrix() * Pos;
       }
+      // The detectors expect the position in the detector volume
+      if (S.GetVolumeAt(i) == S.GetDetectorVolume()) break;
     }
     
     // Grid the hit, the returned grid point positions are in detector coordinates (although the only relevant infromation is the grid)
