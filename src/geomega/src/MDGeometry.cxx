@@ -1491,19 +1491,10 @@ bool MDGeometry::ScanSetupFile(MString FileName, bool CreateNodes, bool Virtuali
 
       // We have to use TString
       MString Name = Tokenizer.GetTokenAtAsString(1).Data();
-      if (MFile::ExpandFileName(Name) == false) {
+      // Relative paths are relative to the setup file
+      if (MFile::ExpandFileName(Name, m_FileName) == false) {
         Typo("Unable to expand file name");
         return false;
-      }
-
-      if (gSystem->IsAbsoluteFileName(Name) == false) {
-        Name.Prepend("/");
-        Name.Prepend(MFile::GetDirectoryName(m_FileName));
-
-        if (MFile::ExpandFileName(Name) == false) {
-          Typo("Unable to expand cross-section path to absolute path");
-          return false;
-        }
       }
 
       m_CrossSectionFileDirectory = Name;

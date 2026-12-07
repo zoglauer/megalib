@@ -1284,6 +1284,15 @@ bool UTDGeometry::TestFirstOrderKeywords()
   }
   Passed = EvaluateTrue("ScanSetupFile()", "relative CrossSectionPath", "The file is accepted", ScanGeometry(Geometry, GetGeometryHead() + "CrossSectionPath Other\n")) && Passed;
   Passed = EvaluateTrue("CrossSectionPath", "relative", "A relative path is relative to the setup file", Geometry.m_CrossSectionFileDirectory == GetTemporaryDirectoryName() + "/Other") && Passed;
+  // The setup file in a subdirectory, i.e. not in the working directory
+  PrepareTemporaryDirectory("SetupDirectory");
+  const MString SubdirectorySetup = GetTemporaryDirectoryName("SetupDirectory") + "/Fixture.geo.setup";
+  Passed = EvaluateTrue("WriteTextFile()", "fixture", "The file of the test can be written", WriteTextFile(SubdirectorySetup, GetGeometryHead() + "CrossSectionPath Other\n")) && Passed;
+  DisableDefaultStreams();
+  bool SubdirectoryScanned = Geometry.ScanSetupFile(SubdirectorySetup, false, false, false);
+  EnableDefaultStreams();
+  Passed = EvaluateTrue("ScanSetupFile()", "relative CrossSectionPath, setup file in a subdirectory", "The file is accepted", SubdirectoryScanned) && Passed;
+  Passed = Evaluate("CrossSectionPath", "relative, setup file in a subdirectory", "A relative path is relative to the setup file, not to the working directory", Geometry.m_CrossSectionFileDirectory, GetTemporaryDirectoryName("SetupDirectory") + "/Other") && Passed;
 
   // The outdated keyword is ignored with a message:
   Passed = EvaluateTrue("ScanSetupFile()", "IgnoreShortNames", "The outdated keyword is ignored", Accepts("IgnoreShortNames false\n")) && Passed;
@@ -3220,7 +3229,9 @@ bool UTDGeometry::TestCrossSections()
   Passed = EvaluateTrue("WriteTextFile()", "fixture", "The file of the test can be written", WriteTextFile(Setup, "Name N\nSurroundingSphere 1 0 0 0 1\nMaterial Mine\nMine.Density 1\nMine.Component H 1\nVolume W\nW.Material Mine\nW.Shape BRIK 1 1 1\nW.Mother 0\n")) && Passed;
 
   // A new program starts with the same state as any new program: this is required for the state of gRandom
-  const MString Program = filesystem::read_symlink("/proc/self/exe").string().c_str();
+  // The test binary via MEGALIB, since /proc/self/exe exists only on Linux
+  MString Program = "$(MEGALIB)/bin/UTDGeometry";
+  MFile::ExpandFileName(Program);
   const MString Arguments = MString("MEGALIB=") + MSystem::GetShellQuoted(Root) + " TMPDIR=" + MSystem::GetShellQuoted(Root + "/tmp") + " " + MSystem::GetShellQuoted(Program) + " --cross-section-child " + MSystem::GetShellQuoted(Setup);
   vector<pid_t> Children;
   for (unsigned int Run = 0; Run < 2; ++Run) {
