@@ -1211,7 +1211,12 @@ bool UTActivator::TestHasNonITDecayChannels()
 
   UTActivatorAccess A;
   Passed = EvaluateTrue("HasNonITDecayChannels()", "Ge77[159.71]", "Ge77m has a beta- channel", A.HasNonITDecayChannels(CreateParticle(32077, 159.71*keV), m_Decay)) && Passed;
-  Passed = EvaluateTrue("HasNonITDecayChannels()", "O17[4551.8]", "O17[4551.8] has a neutron channel", A.HasNonITDecayChannels(CreateParticle(8017, 4551.8*keV), m_Decay)) && Passed;
+  // RadioactiveDecay 6.1.4 has no O17 decay channels
+  if (G4VERSION_NUMBER >= 1150) {
+    Passed = EvaluateFalse("HasNonITDecayChannels()", "O17[4551.8]", "O17[4551.8] has no neutron channel in RadioactiveDecay 6.1.4", A.HasNonITDecayChannels(CreateParticle(8017, 4551.8*keV), m_Decay)) && Passed;
+  } else {
+    Passed = EvaluateTrue("HasNonITDecayChannels()", "O17[4551.8]", "O17[4551.8] has a neutron channel in RadioactiveDecay 6.1.2", A.HasNonITDecayChannels(CreateParticle(8017, 4551.8*keV), m_Decay)) && Passed;
+  }
   Passed = EvaluateTrue("HasNonITDecayChannels()", "Al26[228.305]", "Al26m has a beta+ channel", A.HasNonITDecayChannels(CreateParticle(13026, 228.305*keV), m_Decay)) && Passed;
   Passed = EvaluateFalse("HasNonITDecayChannels()", "Al26[416.852]", "Al26[416.852] only has an IT channel", A.HasNonITDecayChannels(CreateParticle(13026, 416.852*keV), m_Decay)) && Passed;
   Passed = EvaluateFalse("HasNonITDecayChannels()", "Na24[1341.5]", "A level without decay data only gets the IT channel", A.HasNonITDecayChannels(CreateParticle(11024, 1341.5*keV), m_Decay)) && Passed;
