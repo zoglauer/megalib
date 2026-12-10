@@ -397,7 +397,7 @@ bool MCActivator::CalculateEquilibriumRates()
               
               //cout<<<<endl;
 	      const G4Ions* ion = dynamic_cast<const G4Ions*>((Tree[b].back().GetDefinition()));
-              DecayTable = Decay->LoadDecayTable(ion);
+              DecayTable = Decay->GetDecayTable(ion);
               if (DecayTable == 0) {
                 mout<<"Error: Decay table not found for: "<<m_Rates.GetID(v, i)<<endl;
                 continue;
@@ -834,7 +834,7 @@ bool MCActivator::HasNonITDecayChannels(const MCActivatorParticle& P, G4Radioact
   if (Nucleus == nullptr) return false;
   
   // Geant4 caches the decay tables, thus this is cheap after the first call
-  G4DecayTable* DecayTable = Decay->LoadDecayTable(Nucleus);
+  G4DecayTable* DecayTable = Decay->GetDecayTable(Nucleus);
   if (DecayTable == nullptr) return false;
   
   for (int c = 0; c < DecayTable->entries(); ++c) {

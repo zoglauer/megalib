@@ -451,9 +451,10 @@ bool UTActivator::TestGeant4Version()
 {
   bool Passed = true;
 
-  // The branching ratios and half lives below are taken from the Geant4 11.4 data sets
-  // (RadioactiveDecay6.1.2, PhotonEvaporation6.1.2, G4ENSDFSTATE3.0):
-  Passed = Evaluate("G4VERSION_NUMBER", "Geant4 version", "The nuclear data expectations of this test are derived from Geant4 11.4", G4VERSION_NUMBER/10, 114) && Passed;
+  // Check the releases validated against the nuclear data expectations below:
+  bool SupportedVersion = false;
+  if (G4VERSION_NUMBER/10 == 114 || G4VERSION_NUMBER/10 == 115) SupportedVersion = true;
+  Passed = EvaluateTrue("G4VERSION_NUMBER", MString("Geant4 version ") + G4VERSION_NUMBER, "The nuclear data expectations support Geant4 11.4 and 11.5", SupportedVersion) && Passed;
 
   return Passed;
 }
