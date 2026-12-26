@@ -215,7 +215,7 @@ ro3003.ComponentByMass    C     0.1606
 ro3003.ComponentByMass    F     0.2544        
 ro3003.ComponentByMass    O     0.3061        
 ro3003.ComponentByMass    Si     0.2522        
-ro3003.ComponentByMass    Tl     0.0269        
+ro3003.ComponentByMass    Ti     0.0269        
 
 // one of circuit board materials by Rogers Corporation
 Material ro3006   
@@ -224,7 +224,7 @@ ro3006.ComponentByMass    C     0.1219
 ro3006.ComponentByMass    F     0.1931        
 ro3006.ComponentByMass    O    0.3074        
 ro3006.ComponentByMass    Si     0.1130        
-ro3006.ComponentByMass    Tl     0.2647        
+ro3006.ComponentByMass    Ti     0.2647        
 
 // one of circuit board materials by Rogers Corporation
 Material ro3010   
@@ -233,7 +233,7 @@ ro3010.ComponentByMass    C     0.1045
 ro3010.ComponentByMass    F     0.1655       
 ro3010.ComponentByMass    O     0.3050       
 ro3010.ComponentByMass    Si     0.0397        
-ro3010.ComponentByMass    Tl     0.3854        
+ro3010.ComponentByMass    Ti     0.3854        
 
 // one of circuit board materials by Rogers Corporation
 Material ro4003   
