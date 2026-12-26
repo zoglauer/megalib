@@ -56,7 +56,7 @@ mro3003.ComponentByMass C   0.1604
 mro3003.ComponentByMass F   0.2544
 mro3003.ComponentByMass O   0.3061
 mro3003.ComponentByMass Si  0.2522
-mro3003.ComponentByMass Tl  0.0269
+mro3003.ComponentByMass Ti  0.0269
 
 Material mro4003
 mro4003.Density 1.79
